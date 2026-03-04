@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estimateur de Profil de Consommation - PVsyst</title>
+    <style>
+        /* ========================================
+           VARIABLES & RESET
+           ======================================== */
+        :root {
+            --primary: #1a5276;
+            --primary-light: #2980b9;
+            --accent: #f39c12;
+            --accent-dark: #e67e22;
+            --bg: #f4f6f8;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --text-light: #7f8c8d;
+            --border: #dfe6e9;
+            --success: #27ae60;
+            --error: #e74c3c;
+            --radius: 8px;
+            --shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        /* ========================================
+           HEADER
+           ======================================== */
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+
+        header p {
+            font-size: 0.9rem;
+            opacity: 0.85;
+        }
+
+        /* ========================================
+           LAYOUT
+           ======================================== */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--accent);
+            display: inline-block;
+        }
+
+        .row {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .row > * {
+            flex: 1;
+        }
+
+        /* ========================================
+           SAISIE MENSUELLE
+           ======================================== */
+        .month-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+        }
+
+        .month-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .month-cell label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .month-cell .input-wrap {
+            display: flex;
+            align-items: center;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+
+        .month-cell .input-wrap:focus-within {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(41, 128, 185, 0.1);
+        }
+
+        .month-cell .input-wrap.error {
+            border-color: var(--error);
+        }
+
+        .month-cell input {
+            flex: 1;
+            border: none;
+            padding: 0.5rem 0.6rem;
+            font-size: 0.95rem;
+            outline: none;
+            width: 100%;
+            min-width: 0;
+            text-align: right;
+        }
+
+        .month-cell .unit {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            padding: 0 0.5rem;
+            white-space: nowrap;
+            background: #f8f9fa;
+            border-left: 1px solid var(--border);
+            align-self: stretch;
+            display: flex;
+            align-items: center;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .total-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.45rem 1rem;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-sm {
+            padding: 0.35rem 0.75rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid var(--border);
+            color: var(--text-light);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--primary-light);
+            color: var(--primary-light);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-accent:hover {
+            background: var(--accent-dark);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+            font-size: 1rem;
+            padding: 0.7rem 2rem;
+        }
+
+        .btn-success:hover {
+            background: #219a52;
+        }
+
+        .btn-success:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+
+        /* ========================================
+           PROFIL SELECTION
+           ======================================== */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .profile-header select {
+            padding: 0.5rem 0.75rem;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 0.95rem;
+            outline: none;
+            cursor: pointer;
+            min-width: 200px;
+        }
+
+        .profile-header select:focus {
+            border-color: var(--primary-light);
+        }
+
+        .profile-desc {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            font-style: italic;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            background: #fafbfc;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            padding: 0.5rem;
+        }
+
+        .canvas-container canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .chart-legend {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .chart-legend span {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 3px;
+            border-radius: 2px;
+            display: inline-block;
+        }
+
+        /* ========================================
+           EDITEUR PERSONNALISE
+           ======================================== */
+        #custom-editor {
+            display: none;
+        }
+
+        #custom-editor.visible {
+            display: block;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .tab {
+            padding: 0.5rem 1.2rem;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            border: none;
+            background: transparent;
+            color: var(--text-light);
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab:hover {
+            color: var(--primary-light);
+        }
+
+        .editor-canvas-container {
+            position: relative;
+            width: 100%;
+            background: #fafbfc;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            padding: 0.5rem;
+            cursor: crosshair;
+        }
+
+        .editor-canvas-container canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .editor-hint {
+            font-size: 0.78rem;
+            color: var(--text-light);
+            text-align: center;
+            margin-top: 0.4rem;
+            font-style: italic;
+        }
+
+        .copy-from {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .same-all-check {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.85rem;
+            margin-bottom: 0.75rem;
+            color: var(--text-light);
+        }
+
+        .editor-options {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.75rem;
+        }
+
+        .toggle-switch {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-light);
+            cursor: pointer;
+        }
+        .toggle-switch input { display: none; }
+        .toggle-track {
+            position: relative;
+            width: 36px;
+            height: 20px;
+            background: #ccd1d9;
+            border-radius: 10px;
+            transition: background 0.25s;
+        }
+        .toggle-track::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform 0.25s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+        }
+        .toggle-switch input:checked + .toggle-track {
+            background: var(--primary);
+        }
+        .toggle-switch input:checked + .toggle-track::after {
+            transform: translateX(16px);
+        }
+
+        /* ========================================
+           RESULTATS
+           ======================================== */
+        #results-section {
+            display: none;
+        }
+
+        #results-section.visible {
+            display: block;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            border-radius: var(--radius);
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--text-light);
+            letter-spacing: 0.5px;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-card .stat-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-card .stat-unit {
+            font-size: 0.75rem;
+            color: var(--text-light);
+        }
+
+        .stat-card .stat-detail {
+            font-size: 0.7rem;
+            color: var(--text-light);
+            margin-top: 0.15rem;
+        }
+
+        .generate-row {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .preview-month-select {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        /* ========================================
+           FOOTER
+           ======================================== */
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+
+        /* ========================================
+           RESPONSIVE
+           ======================================== */
+        @media (max-width: 768px) {
+            .row {
+                flex-direction: column;
+            }
+
+            .month-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            header h1 {
+                font-size: 1.3rem;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .month-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <h1>Estimateur de Profil de Consommation</h1>
+        <p>Convertir des consommations mensuelles (kWh) en profil quart-horaire pour PVsyst</p>
+    </header>
+
+    <div class="container">
+
+        <!-- SECTION 1 : SAISIE MENSUELLE -->
+        <div class="card">
+            <h2>1. Consommations mensuelles</h2>
+            <div class="month-grid" id="month-grid">
+                <!-- Genere par JS -->
+            </div>
+            <div class="total-row">
+                <div>
+                    <span style="font-size:0.85rem;color:var(--text-light)">Total annuel :</span>
+                    <span class="total-value" id="total-energy">0 kWh</span>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-sm btn-outline" onclick="fillExample()">Valeurs exemple</button>
+                    <button class="btn btn-sm btn-outline" onclick="clearInputs()">Effacer</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2 : PROFIL -->
+        <div class="card">
+            <h2>2. Profil de consommation</h2>
+            <div class="profile-header">
+                <select id="profile-select" onchange="onProfileChange()">
+                    <option value="residential">Residentiel</option>
+                    <option value="commercial">Commercial / Tertiaire</option>
+                    <option value="industrial">Industriel</option>
+                    <option value="hotel">Hotellerie / Tourisme</option>
+                    <option value="constant">Constant (plat)</option>
+                    <option value="custom">Personnalise</option>
+                </select>
+                <span class="profile-desc" id="profile-desc">Habitation typique - pointe matin et soir</span>
+            </div>
+            <div class="canvas-container">
+                <canvas id="profile-chart" width="900" height="350"></canvas>
+            </div>
+            <div class="chart-legend">
+                <span><span class="legend-dot" style="background:#2980b9"></span> Semaine</span>
+                <span><span class="legend-dot" style="background:#f39c12"></span> Samedi</span>
+                <span><span class="legend-dot" style="background:#27ae60"></span> Dimanche</span>
+            </div>
+        </div>
+
+        <!-- SECTION 2bis : EDITEUR PERSONNALISE -->
+        <div class="card" id="custom-editor">
+            <h2>Profil personnalise</h2>
+            <div class="copy-from">
+                <span>Initialiser depuis :</span>
+                <select id="copy-from-select">
+                    <option value="residential">Residentiel</option>
+                    <option value="commercial">Commercial / Tertiaire</option>
+                    <option value="industrial">Industriel</option>
+                    <option value="hotel">Hotellerie / Tourisme</option>
+                    <option value="constant">Constant</option>
+                </select>
+                <button class="btn btn-sm btn-outline" onclick="copyFromProfile()">Copier</button>
+            </div>
+            <div class="editor-options">
+                <div class="same-all-check" style="margin-bottom:0">
+                    <input type="checkbox" id="same-all-days" onchange="onSameAllChange()">
+                    <label for="same-all-days">Meme profil pour tous les jours</label>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="smooth-toggle" onchange="onSmoothToggle()">
+                    <span class="toggle-track"></span>
+                    Lissage
+                </label>
+            </div>
+            <div class="tabs" id="day-tabs">
+                <button class="tab active" data-day="weekday" onclick="switchDayTab('weekday', this)">Semaine</button>
+                <button class="tab" data-day="saturday" onclick="switchDayTab('saturday', this)">Samedi</button>
+                <button class="tab" data-day="sunday" onclick="switchDayTab('sunday', this)">Dimanche</button>
+            </div>
+            <div class="editor-canvas-container">
+                <canvas id="editor-chart" width="900" height="380"></canvas>
+            </div>
+            <div class="editor-hint">Cliquez et glissez sur le graphique pour dessiner votre courbe de charge</div>
+        </div>
+
+        <!-- SECTION 3 : GENERATION -->
+        <div class="card">
+            <div class="generate-row">
+                <button class="btn btn-success" id="btn-generate" onclick="generate()">Generer le profil</button>
+            </div>
+        </div>
+
+        <!-- SECTION 4 : RESULTATS -->
+        <div id="results-section">
+            <div class="card">
+                <h2>3. Resultats</h2>
+                <div class="stats-grid" id="stats-grid">
+                    <!-- Genere par JS -->
+                </div>
+                <div class="preview-month-select">
+                    <span>Apercu semaine du mois de :</span>
+                    <select id="preview-month" onchange="drawPreviewChart()">
+                        <option value="0">Janvier</option>
+                        <option value="1">Fevrier</option>
+                        <option value="2">Mars</option>
+                        <option value="3">Avril</option>
+                        <option value="4">Mai</option>
+                        <option value="5">Juin</option>
+                        <option value="6">Juillet</option>
+                        <option value="7">Aout</option>
+                        <option value="8">Septembre</option>
+                        <option value="9">Octobre</option>
+                        <option value="10">Novembre</option>
+                        <option value="11">Decembre</option>
+                    </select>
+                </div>
+                <div class="canvas-container">
+                    <canvas id="preview-chart" width="900" height="350"></canvas>
+                </div>
+                <div class="generate-row" style="margin-top:1rem">
+                    <button class="btn btn-accent" id="btn-download" onclick="downloadCSV()">Telecharger le CSV PVsyst</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        Estimateur de Profil de Consommation &mdash; Format PVsyst &mdash; v1.0
+    </footer>
+
+    <script>
+    /* ========================================
+       SECTION 1 : CONFIGURATION & CONSTANTES
+       ======================================== */
+    const YEAR = 1990;
+    const DAYS_PER_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const MONTH_NAMES = ['Janvier','Fevrier','Mars','Avril','Mai','Juin',
+                         'Juillet','Aout','Septembre','Octobre','Novembre','Decembre'];
+    const MONTH_SHORT = ['Jan','Fev','Mar','Avr','Mai','Jun','Jul','Aou','Sep','Oct','Nov','Dec'];
+    const DAY_NAMES = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+    // 1er janvier 1990 = lundi => dayOfYear % 7 : 0=lun, 1=mar, ..., 5=sam, 6=dim
+    const DEFAULT_ENERGY = [890, 810, 870, 820, 850, 790, 840, 860, 800, 850, 820, 880];
+
+    let generatedData = null; // Float64Array(35040)
+    let currentCustomProfile = null; // objet profil personnalise editable
+
+    function hideResults() {
+        document.getElementById('results-section').classList.remove('visible');
+        generatedData = null;
+    }
+
+    /* ========================================
+       SECTION 2 : PROFILS DE CONSOMMATION
+       ======================================== */
+    const PROFILES = {
+        residential: {
+            name: 'Residentiel',
+            desc: 'Habitation typique - pointe matin et soir',
+            weekday:  [0.45, 0.40, 0.38, 0.37, 0.37, 0.42, 0.55, 0.80, 0.70, 0.50, 0.45, 0.45,
+                       0.50, 0.48, 0.45, 0.45, 0.50, 0.65, 0.90, 1.00, 0.90, 0.75, 0.58, 0.50],
+            saturday: [0.50, 0.45, 0.42, 0.40, 0.40, 0.43, 0.50, 0.65, 0.80, 0.85, 0.80, 0.75,
+                       0.70, 0.65, 0.60, 0.58, 0.60, 0.70, 0.90, 1.00, 0.90, 0.78, 0.62, 0.55],
+            sunday:   [0.52, 0.47, 0.43, 0.41, 0.41, 0.43, 0.48, 0.58, 0.70, 0.80, 0.82, 0.80,
+                       0.78, 0.72, 0.65, 0.60, 0.58, 0.65, 0.85, 0.95, 0.88, 0.75, 0.60, 0.55]
+        },
+        commercial: {
+            name: 'Commercial / Tertiaire',
+            desc: 'Bureaux et commerces - plateau journee, reduit le week-end',
+            weekday:  [0.25, 0.25, 0.25, 0.25, 0.25, 0.28, 0.35, 0.55, 0.85, 1.00, 1.00, 1.00,
+                       0.90, 0.75, 0.80, 0.95, 1.00, 0.95, 0.60, 0.35, 0.28, 0.25, 0.25, 0.25],
+            saturday: [0.22, 0.22, 0.22, 0.22, 0.22, 0.22, 0.25, 0.35, 0.55, 0.70, 0.75, 0.75,
+                       0.70, 0.60, 0.55, 0.50, 0.45, 0.35, 0.28, 0.25, 0.22, 0.22, 0.22, 0.22],
+            sunday:   [0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.22, 0.22, 0.22, 0.22,
+                       0.22, 0.22, 0.22, 0.22, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20]
+        },
+        industrial: {
+            name: 'Industriel',
+            desc: 'Production jour, reduit nuit et week-end',
+            weekday:  [0.30, 0.30, 0.30, 0.30, 0.30, 0.35, 0.50, 0.90, 1.00, 1.00, 1.00, 1.00,
+                       0.80, 1.00, 1.00, 1.00, 1.00, 0.70, 0.35, 0.30, 0.30, 0.30, 0.30, 0.30],
+            saturday: [0.25, 0.25, 0.25, 0.25, 0.25, 0.28, 0.35, 0.55, 0.65, 0.65, 0.65, 0.65,
+                       0.50, 0.60, 0.60, 0.60, 0.55, 0.40, 0.30, 0.25, 0.25, 0.25, 0.25, 0.25],
+            sunday:   [0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.22, 0.22, 0.22, 0.22, 0.22,
+                       0.22, 0.22, 0.22, 0.22, 0.22, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20]
+        },
+        hotel: {
+            name: 'Hotellerie / Tourisme',
+            desc: 'Hotel 7j/7 - clim nuit, pointe restaurant soir',
+            weekday:  [0.50, 0.48, 0.47, 0.47, 0.48, 0.50, 0.60, 0.75, 0.70, 0.60, 0.55, 0.55,
+                       0.65, 0.85, 0.70, 0.60, 0.65, 0.80, 0.95, 1.00, 0.95, 0.80, 0.65, 0.55],
+            saturday: [0.50, 0.48, 0.47, 0.47, 0.48, 0.50, 0.60, 0.75, 0.70, 0.60, 0.55, 0.55,
+                       0.65, 0.85, 0.70, 0.60, 0.65, 0.80, 0.95, 1.00, 0.95, 0.80, 0.65, 0.55],
+            sunday:   [0.50, 0.48, 0.47, 0.47, 0.48, 0.50, 0.60, 0.75, 0.70, 0.60, 0.55, 0.55,
+                       0.65, 0.85, 0.70, 0.60, 0.65, 0.80, 0.95, 1.00, 0.95, 0.80, 0.65, 0.55]
+        },
+        constant: {
+            name: 'Constant (plat)',
+            desc: 'Charge constante 24h/24 - base de personnalisation',
+            weekday:  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            saturday: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            sunday:   [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        }
+    };
+
+    /* ========================================
+       SECTION 3 : INTERPOLATION
+       ======================================== */
+    function interpolateToQuarterHour(hourlyCoeffs) {
+        const q = [];
+        for (let h = 0; h < 24; h++) {
+            const cur = hourlyCoeffs[h];
+            const nxt = hourlyCoeffs[(h + 1) % 24];
+            q.push(cur);
+            q.push(cur + (nxt - cur) * 0.25);
+            q.push(cur + (nxt - cur) * 0.50);
+            q.push(cur + (nxt - cur) * 0.75);
+        }
+        return q;
+    }
+
+    /* ========================================
+       SECTION 4 : MOTEUR DE CALCUL
+       ======================================== */
+    function generateLoadProfile(monthlyEnergy, profile) {
+        const results = new Float64Array(35040);
+        const isQ = profile._isQuarterly;
+        const coeffWd = isQ ? profile.weekday : interpolateToQuarterHour(profile.weekday);
+        const coeffSa = isQ ? profile.saturday : interpolateToQuarterHour(profile.saturday);
+        const coeffSu = isQ ? profile.sunday : interpolateToQuarterHour(profile.sunday);
+
+        let globalIdx = 0;
+        let dayOfYear = 0;
+
+        for (let m = 0; m < 12; m++) {
+            const daysInMonth = DAYS_PER_MONTH[m];
+            const energyWh = monthlyEnergy[m] * 1000;
+
+            // Compter les types de jours
+            let nWd = 0, nSa = 0, nSu = 0;
+            for (let d = 0; d < daysInMonth; d++) {
+                const dow = (dayOfYear + d) % 7;
+                if (dow === 5) nSa++;
+                else if (dow === 6) nSu++;
+                else nWd++;
+            }
+
+            // Somme ponderee
+            const sumWd = coeffWd.reduce((a, b) => a + b, 0);
+            const sumSa = coeffSa.reduce((a, b) => a + b, 0);
+            const sumSu = coeffSu.reduce((a, b) => a + b, 0);
+            const totalWeighted = nWd * sumWd + nSa * sumSa + nSu * sumSu;
+
+            // Facteur de normalisation : energyWh = factor * totalWeighted * 0.25
+            const factor = totalWeighted > 0 ? energyWh / (totalWeighted * 0.25) : 0;
+
+            // Generer les puissances
+            for (let d = 0; d < daysInMonth; d++) {
+                const dow = (dayOfYear + d) % 7;
+                const coeffs = dow === 5 ? coeffSa : (dow === 6 ? coeffSu : coeffWd);
+                for (let q = 0; q < 96; q++) {
+                    results[globalIdx] = Math.round(factor * coeffs[q] * 10) / 10;
+                    globalIdx++;
+                }
+            }
+            dayOfYear += daysInMonth;
+        }
+        return results;
+    }
+
+    /* ========================================
+       SECTION 5 : EXPORT CSV
+       ======================================== */
+    function buildCSV(powerValues) {
+        const lines = ['Date;Load', ';[W]'];
+        let dayOfYear = 0;
+        for (let m = 0; m < 12; m++) {
+            const mm = String(m + 1).padStart(2, '0');
+            for (let d = 0; d < DAYS_PER_MONTH[m]; d++) {
+                const dd = String(d + 1).padStart(2, '0');
+                for (let q = 0; q < 96; q++) {
+                    const hh = String(Math.floor(q / 4)).padStart(2, '0');
+                    const min = String((q % 4) * 15).padStart(2, '0');
+                    const idx = dayOfYear * 96 + q;
+                    lines.push(`${dd}.${mm}.1990 ${hh}:${min};${powerValues[idx].toFixed(1)}`);
+                }
+                dayOfYear++;
+            }
+        }
+        return lines.join('\r\n') + '\r\n';
+    }
+
+    function downloadCSV() {
+        if (!generatedData) return;
+        const csv = buildCSV(generatedData);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'annual_consumption_profile.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    /* ========================================
+       SECTION 6 : VISUALISATION CANVAS
+       ======================================== */
+    function setupCanvas(canvas) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const w = canvas.width;
+        const h = canvas.height;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        return { ctx, w, h };
+    }
+
+    function drawProfileChart() {
+        const canvas = document.getElementById('profile-chart');
+        const dpr = window.devicePixelRatio || 1;
+        const logicalW = 900, logicalH = 350;
+        canvas.width = logicalW * dpr;
+        canvas.height = logicalH * dpr;
+        canvas.style.width = '';
+        canvas.style.height = '';
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const W = logicalW, H = logicalH;
+        const pad = { top: 25, right: 25, bottom: 40, left: 55 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Obtenir le profil actuel
+        const profile = getActiveProfile();
+
+        // Interpoler (sauf si deja en 96 pas)
+        const isQ = profile._isQuarterly;
+        const datasets = [
+            { data: isQ ? profile.weekday : interpolateToQuarterHour(profile.weekday), color: '#2980b9', label: 'Semaine' },
+            { data: isQ ? profile.saturday : interpolateToQuarterHour(profile.saturday), color: '#f39c12', label: 'Samedi' },
+            { data: isQ ? profile.sunday : interpolateToQuarterHour(profile.sunday), color: '#27ae60', label: 'Dimanche' }
+        ];
+
+        // Max coeff
+        let maxC = 0;
+        for (const ds of datasets)
+            for (const v of ds.data)
+                if (v > maxC) maxC = v;
+        maxC = Math.ceil(maxC * 10) / 10;
+        if (maxC < 0.1) maxC = 1;
+
+        // Grille horizontale
+        ctx.strokeStyle = '#ecf0f1';
+        ctx.lineWidth = 1;
+        ctx.font = '11px -apple-system, sans-serif';
+        ctx.fillStyle = '#95a5a6';
+        ctx.textAlign = 'right';
+        const nGridY = 5;
+        for (let i = 0; i <= nGridY; i++) {
+            const val = (maxC / nGridY) * i;
+            const y = pad.top + plotH - (i / nGridY) * plotH;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, y);
+            ctx.lineTo(pad.left + plotW, y);
+            ctx.stroke();
+            ctx.fillText(val.toFixed(2), pad.left - 5, y + 4);
+        }
+
+        // Grille verticale (toutes les 2h)
+        ctx.textAlign = 'center';
+        for (let h = 0; h <= 24; h += 2) {
+            const x = pad.left + (h / 24) * plotW;
+            ctx.beginPath();
+            ctx.moveTo(x, pad.top);
+            ctx.lineTo(x, pad.top + plotH);
+            ctx.stroke();
+            ctx.fillText(h + 'h', x, pad.top + plotH + 18);
+        }
+
+        // Axes labels
+        ctx.save();
+        ctx.font = '12px -apple-system, sans-serif';
+        ctx.fillStyle = '#7f8c8d';
+        ctx.textAlign = 'center';
+        ctx.fillText('Heure de la journee', pad.left + plotW / 2, H - 5);
+        ctx.translate(14, pad.top + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('Coefficient', 0, 0);
+        ctx.restore();
+
+        // Courbes
+        for (const ds of datasets) {
+            ctx.beginPath();
+            ctx.strokeStyle = ds.color;
+            ctx.lineWidth = 2.5;
+            for (let i = 0; i < 96; i++) {
+                const x = pad.left + (i / 95) * plotW;
+                const y = pad.top + plotH - (ds.data[i] / maxC) * plotH;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+
+        // Bordure axes
+        ctx.strokeStyle = '#bdc3c7';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, pad.top);
+        ctx.lineTo(pad.left, pad.top + plotH);
+        ctx.lineTo(pad.left + plotW, pad.top + plotH);
+        ctx.stroke();
+    }
+
+    function drawPreviewChart() {
+        if (!generatedData) return;
+
+        const canvas = document.getElementById('preview-chart');
+        const dpr = window.devicePixelRatio || 1;
+        const logicalW = 900, logicalH = 350;
+        canvas.width = logicalW * dpr;
+        canvas.height = logicalH * dpr;
+        canvas.style.width = '';
+        canvas.style.height = '';
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const W = logicalW, H = logicalH;
+        const pad = { top: 25, right: 25, bottom: 45, left: 60 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Determiner le mois selectionne et trouver le 1er lundi
+        const selectedMonth = parseInt(document.getElementById('preview-month').value);
+        let startDay = 0;
+        for (let m = 0; m < selectedMonth; m++) startDay += DAYS_PER_MONTH[m];
+
+        // Trouver le 1er lundi du mois
+        let mondayOffset = 0;
+        const firstDow = startDay % 7; // 0=lun
+        if (firstDow !== 0) mondayOffset = 7 - firstDow;
+        // Si le lundi tombe apres le mois, prendre le debut
+        if (mondayOffset + 7 > DAYS_PER_MONTH[selectedMonth]) mondayOffset = 0;
+
+        const weekStartDay = startDay + mondayOffset;
+        const daysToShow = Math.min(7, DAYS_PER_MONTH[selectedMonth] - mondayOffset);
+        const startIdx = weekStartDay * 96;
+        const nPoints = daysToShow * 96;
+
+        // Extraire les donnees
+        const data = [];
+        let maxV = 0;
+        for (let i = 0; i < nPoints; i++) {
+            const v = generatedData[startIdx + i];
+            data.push(v);
+            if (v > maxV) maxV = v;
+        }
+        maxV = Math.ceil(maxV / 50) * 50;
+        if (maxV < 50) maxV = 50;
+
+        // Grille horizontale
+        ctx.strokeStyle = '#ecf0f1';
+        ctx.lineWidth = 1;
+        ctx.font = '11px -apple-system, sans-serif';
+        ctx.fillStyle = '#95a5a6';
+        ctx.textAlign = 'right';
+        const nGridY = 5;
+        for (let i = 0; i <= nGridY; i++) {
+            const val = (maxV / nGridY) * i;
+            const y = pad.top + plotH - (i / nGridY) * plotH;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, y);
+            ctx.lineTo(pad.left + plotW, y);
+            ctx.stroke();
+            ctx.fillText(Math.round(val) + ' W', pad.left - 5, y + 4);
+        }
+
+        // Separateurs verticaux par jour + labels
+        ctx.textAlign = 'center';
+        for (let d = 0; d <= daysToShow; d++) {
+            const x = pad.left + (d / daysToShow) * plotW;
+            ctx.strokeStyle = d > 0 && d < daysToShow ? '#dfe6e9' : '#bdc3c7';
+            ctx.lineWidth = d > 0 && d < daysToShow ? 1 : 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x, pad.top);
+            ctx.lineTo(x, pad.top + plotH);
+            ctx.stroke();
+            if (d < daysToShow) {
+                const dow = (weekStartDay + d) % 7;
+                const dayDate = weekStartDay + d;
+                // Calculer date reelle
+                let dm = dayDate, month = 0;
+                for (let mm = 0; mm < 12; mm++) {
+                    if (dm < DAYS_PER_MONTH[mm]) { month = mm; break; }
+                    dm -= DAYS_PER_MONTH[mm];
+                }
+                const label = DAY_NAMES[dow] + ' ' + (dm + 1) + '/' + (month + 1);
+                ctx.fillStyle = dow >= 5 ? '#e67e22' : '#7f8c8d';
+                ctx.font = (dow >= 5 ? 'bold ' : '') + '11px -apple-system, sans-serif';
+                ctx.fillText(label, x + plotW / daysToShow / 2, pad.top + plotH + 18);
+            }
+        }
+
+        // Zone remplie sous la courbe
+        ctx.beginPath();
+        ctx.moveTo(pad.left, pad.top + plotH);
+        for (let i = 0; i < data.length; i++) {
+            const x = pad.left + (i / (data.length - 1)) * plotW;
+            const y = pad.top + plotH - (data[i] / maxV) * plotH;
+            ctx.lineTo(x, y);
+        }
+        ctx.lineTo(pad.left + plotW, pad.top + plotH);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(41, 128, 185, 0.12)';
+        ctx.fill();
+
+        // Courbe
+        ctx.beginPath();
+        ctx.strokeStyle = '#2980b9';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < data.length; i++) {
+            const x = pad.left + (i / (data.length - 1)) * plotW;
+            const y = pad.top + plotH - (data[i] / maxV) * plotH;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Bordure axes
+        ctx.strokeStyle = '#bdc3c7';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, pad.top);
+        ctx.lineTo(pad.left, pad.top + plotH);
+        ctx.lineTo(pad.left + plotW, pad.top + plotH);
+        ctx.stroke();
+
+        // Label axe
+        ctx.font = '12px -apple-system, sans-serif';
+        ctx.fillStyle = '#7f8c8d';
+        ctx.textAlign = 'center';
+        ctx.fillText('Puissance (W)', pad.left + plotW / 2, H - 3);
+    }
+
+    /* ========================================
+       SECTION 7 : INTERFACE UTILISATEUR
+       ======================================== */
+
+    // --- Saisie mensuelle ---
+    function buildMonthGrid() {
+        const grid = document.getElementById('month-grid');
+        grid.innerHTML = '';
+        for (let i = 0; i < 12; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'month-cell';
+            cell.innerHTML = `
+                <label>${MONTH_SHORT[i]}</label>
+                <div class="input-wrap" id="wrap-${i}">
+                    <input type="number" id="month-${i}" min="0" step="1"
+                           placeholder="0" oninput="updateTotal()">
+                    <span class="unit">kWh</span>
+                </div>
+            `;
+            grid.appendChild(cell);
+        }
+    }
+
+    function updateTotal() {
+        hideResults();
+        let total = 0;
+        let valid = true;
+        for (let i = 0; i < 12; i++) {
+            const input = document.getElementById('month-' + i);
+            const wrap = document.getElementById('wrap-' + i);
+            const v = parseFloat(input.value);
+            if (input.value !== '' && (isNaN(v) || v < 0)) {
+                wrap.classList.add('error');
+                valid = false;
+            } else {
+                wrap.classList.remove('error');
+                if (!isNaN(v) && v >= 0) total += v;
+            }
+        }
+        document.getElementById('total-energy').textContent =
+            total.toLocaleString('fr-FR') + ' kWh';
+    }
+
+    function fillExample() {
+        for (let i = 0; i < 12; i++) {
+            document.getElementById('month-' + i).value = DEFAULT_ENERGY[i];
+        }
+        updateTotal();
+    }
+
+    function clearInputs() {
+        for (let i = 0; i < 12; i++) {
+            document.getElementById('month-' + i).value = '';
+        }
+        updateTotal();
+    }
+
+    function getMonthlyValues() {
+        const values = [];
+        for (let i = 0; i < 12; i++) {
+            const v = parseFloat(document.getElementById('month-' + i).value);
+            if (isNaN(v) || v < 0) return null;
+            values.push(v);
+        }
+        return values;
+    }
+
+    // --- Profil ---
+    function getActiveProfile() {
+        const sel = document.getElementById('profile-select').value;
+        if (sel === 'custom') {
+            if (!currentCustomProfile) return PROFILES.constant;
+            return smoothingEnabled ? getSmoothedProfile() : currentCustomProfile;
+        }
+        return PROFILES[sel];
+    }
+
+    function onProfileChange() {
+        hideResults();
+        const sel = document.getElementById('profile-select').value;
+        const editor = document.getElementById('custom-editor');
+
+        if (sel === 'custom') {
+            editor.classList.add('visible');
+            if (!currentCustomProfile) {
+                // Stocker en 96 pas quart-horaires pour un dessin plus fin
+                currentCustomProfile = {
+                    name: 'Personnalise',
+                    desc: 'Profil personnalise - dessinez votre courbe',
+                    _isQuarterly: true,
+                    weekday: interpolateToQuarterHour(PROFILES.constant.weekday),
+                    saturday: interpolateToQuarterHour(PROFILES.constant.saturday),
+                    sunday: interpolateToQuarterHour(PROFILES.constant.sunday)
+                };
+            }
+            drawEditorChart();
+        } else {
+            editor.classList.remove('visible');
+            document.getElementById('profile-desc').textContent = PROFILES[sel].desc;
+        }
+        drawProfileChart();
+    }
+
+    // --- Editeur personnalise (Canvas interactif, 96 pas quart-horaires) ---
+    const DAY_COLORS = {
+        weekday:  { line: '#2980b9', fill: 'rgba(41, 128, 185, 0.12)', dot: 'rgba(41, 128, 185, 0.55)' },
+        saturday: { line: '#e67e22', fill: 'rgba(230, 126, 34, 0.12)', dot: 'rgba(230, 126, 34, 0.55)' },
+        sunday:   { line: '#27ae60', fill: 'rgba(39, 174, 96, 0.12)', dot: 'rgba(39, 174, 96, 0.55)' }
+    };
+    let currentDayTab = 'weekday';
+    let editorDragging = false;
+    let editorLastIdx = -1;
+    let smoothingEnabled = false;
+    const EDITOR_NUM_POINTS = 96;
+    const EDITOR_MAX_COEFF = 2.0;
+    const EDITOR_PAD = { top: 25, right: 25, bottom: 40, left: 55 };
+
+    // Lissage gaussien cyclique (le profil boucle de 23h45 a 0h00)
+    function smoothCoeffs(raw, radius) {
+        const N = raw.length;
+        const sigma = radius / 2;
+        // Precalculer le noyau gaussien
+        const kernel = [];
+        let kSum = 0;
+        for (let d = -radius; d <= radius; d++) {
+            const w = Math.exp(-(d * d) / (2 * sigma * sigma));
+            kernel.push(w);
+            kSum += w;
+        }
+        for (let i = 0; i < kernel.length; i++) kernel[i] /= kSum;
+
+        const smoothed = new Array(N);
+        for (let i = 0; i < N; i++) {
+            let val = 0;
+            for (let k = 0; k < kernel.length; k++) {
+                const j = ((i + (k - radius)) % N + N) % N; // index cyclique
+                val += raw[j] * kernel[k];
+            }
+            smoothed[i] = Math.round(val * 100) / 100;
+        }
+        return smoothed;
+    }
+
+    function getSmoothedProfile() {
+        if (!currentCustomProfile || !smoothingEnabled) return currentCustomProfile;
+        return {
+            name: currentCustomProfile.name,
+            desc: currentCustomProfile.desc,
+            _isQuarterly: true,
+            weekday: smoothCoeffs(currentCustomProfile.weekday, 6),
+            saturday: smoothCoeffs(currentCustomProfile.saturday, 6),
+            sunday: smoothCoeffs(currentCustomProfile.sunday, 6)
+        };
+    }
+
+    function onSmoothToggle() {
+        smoothingEnabled = document.getElementById('smooth-toggle').checked;
+        hideResults();
+        drawEditorChart();
+        drawProfileChart();
+    }
+
+    function getEditorPlotRect() {
+        const W = 900, H = 380;
+        return {
+            W, H,
+            plotX: EDITOR_PAD.left,
+            plotY: EDITOR_PAD.top,
+            plotW: W - EDITOR_PAD.left - EDITOR_PAD.right,
+            plotH: H - EDITOR_PAD.top - EDITOR_PAD.bottom
+        };
+    }
+
+    function canvasMouseToCoeff(canvas, e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = 900 / rect.width;
+        const scaleY = 380 / rect.height;
+        const mx = (e.clientX - rect.left) * scaleX;
+        const my = (e.clientY - rect.top) * scaleY;
+        const r = getEditorPlotRect();
+        const idx = Math.round(((mx - r.plotX) / r.plotW) * (EDITOR_NUM_POINTS - 1));
+        const coeff = ((r.plotY + r.plotH - my) / r.plotH) * EDITOR_MAX_COEFF;
+        return {
+            idx: Math.max(0, Math.min(EDITOR_NUM_POINTS - 1, idx)),
+            coeff: Math.max(0, Math.min(EDITOR_MAX_COEFF, Math.round(coeff * 100) / 100))
+        };
+    }
+
+    function applyCoeffAtIdx(idx, coeff) {
+        hideResults();
+        currentCustomProfile[currentDayTab][idx] = coeff;
+        if (document.getElementById('same-all-days').checked) {
+            ['weekday', 'saturday', 'sunday'].forEach(dt => {
+                currentCustomProfile[dt][idx] = coeff;
+            });
+        }
+    }
+
+    function interpolateBetween(i1, c1, i2, c2) {
+        const minI = Math.min(i1, i2);
+        const maxI = Math.max(i1, i2);
+        for (let i = minI; i <= maxI; i++) {
+            const t = (maxI === minI) ? 0 : (i - i1) / (i2 - i1);
+            const c = c1 + t * (c2 - c1);
+            applyCoeffAtIdx(i, Math.max(0, Math.min(EDITOR_MAX_COEFF, Math.round(c * 100) / 100)));
+        }
+    }
+
+    function initEditorCanvas() {
+        const canvas = document.getElementById('editor-chart');
+
+        canvas.addEventListener('mousedown', (e) => {
+            editorDragging = true;
+            const { idx, coeff } = canvasMouseToCoeff(canvas, e);
+            editorLastIdx = idx;
+            applyCoeffAtIdx(idx, coeff);
+            drawEditorChart();
+            drawProfileChart();
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!editorDragging) return;
+            const { idx, coeff } = canvasMouseToCoeff(canvas, e);
+            if (idx !== editorLastIdx) {
+                interpolateBetween(editorLastIdx, currentCustomProfile[currentDayTab][editorLastIdx], idx, coeff);
+            } else {
+                applyCoeffAtIdx(idx, coeff);
+            }
+            editorLastIdx = idx;
+            drawEditorChart();
+            drawProfileChart();
+        });
+
+        const stopDrag = () => { editorDragging = false; editorLastIdx = -1; };
+        canvas.addEventListener('mouseup', stopDrag);
+        canvas.addEventListener('mouseleave', stopDrag);
+
+        // Touch support
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            editorDragging = true;
+            const { idx, coeff } = canvasMouseToCoeff(canvas, touch);
+            editorLastIdx = idx;
+            applyCoeffAtIdx(idx, coeff);
+            drawEditorChart();
+            drawProfileChart();
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!editorDragging) return;
+            const touch = e.touches[0];
+            const { idx, coeff } = canvasMouseToCoeff(canvas, touch);
+            if (idx !== editorLastIdx) {
+                interpolateBetween(editorLastIdx, currentCustomProfile[currentDayTab][editorLastIdx], idx, coeff);
+            } else {
+                applyCoeffAtIdx(idx, coeff);
+            }
+            editorLastIdx = idx;
+            drawEditorChart();
+            drawProfileChart();
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            stopDrag();
+        });
+    }
+
+    function drawEditorChart() {
+        const canvas = document.getElementById('editor-chart');
+        if (!canvas) return;
+        const dpr = window.devicePixelRatio || 1;
+        const logicalW = 900, logicalH = 380;
+        canvas.width = logicalW * dpr;
+        canvas.height = logicalH * dpr;
+        canvas.style.width = '';
+        canvas.style.height = '';
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const r = getEditorPlotRect();
+        const maxC = EDITOR_MAX_COEFF;
+        ctx.clearRect(0, 0, r.W, r.H);
+
+        // Fond zone de dessin
+        ctx.fillStyle = '#f8fafe';
+        ctx.fillRect(r.plotX, r.plotY, r.plotW, r.plotH);
+
+        // Grille horizontale
+        ctx.strokeStyle = '#e8ecef';
+        ctx.lineWidth = 1;
+        ctx.font = '11px -apple-system, sans-serif';
+        ctx.fillStyle = '#95a5a6';
+        ctx.textAlign = 'right';
+        for (let i = 0; i <= 4; i++) {
+            const val = (maxC / 4) * i;
+            const y = r.plotY + r.plotH - (i / 4) * r.plotH;
+            ctx.beginPath();
+            ctx.moveTo(r.plotX, y);
+            ctx.lineTo(r.plotX + r.plotW, y);
+            ctx.stroke();
+            ctx.fillText(val.toFixed(1), r.plotX - 5, y + 4);
+        }
+
+        // Grille verticale (chaque heure)
+        ctx.textAlign = 'center';
+        for (let h = 0; h <= 24; h++) {
+            const x = r.plotX + (h / 24) * r.plotW;
+            ctx.strokeStyle = h % 2 === 0 ? '#e0e4e8' : '#eef0f3';
+            ctx.lineWidth = h % 2 === 0 ? 1 : 0.5;
+            ctx.beginPath();
+            ctx.moveTo(x, r.plotY);
+            ctx.lineTo(x, r.plotY + r.plotH);
+            ctx.stroke();
+            if (h % 2 === 0) {
+                ctx.fillStyle = '#95a5a6';
+                ctx.fillText(h + 'h', x, r.plotY + r.plotH + 18);
+            }
+        }
+
+        const rawCoeffs = currentCustomProfile[currentDayTab];
+        const N = EDITOR_NUM_POINTS;
+        const colors = DAY_COLORS[currentDayTab];
+        const hasSmooth = smoothingEnabled;
+        const displayCoeffs = hasSmooth ? smoothCoeffs(rawCoeffs, 6) : rawCoeffs;
+
+        // Zone remplie sous la courbe (courbe effective)
+        ctx.beginPath();
+        ctx.moveTo(r.plotX, r.plotY + r.plotH);
+        for (let i = 0; i < N; i++) {
+            const x = r.plotX + (i / (N - 1)) * r.plotW;
+            const y = r.plotY + r.plotH - (displayCoeffs[i] / maxC) * r.plotH;
+            ctx.lineTo(x, y);
+        }
+        ctx.lineTo(r.plotX + r.plotW, r.plotY + r.plotH);
+        ctx.closePath();
+        ctx.fillStyle = colors.fill;
+        ctx.fill();
+
+        // Si lissage actif : courbe brute en pointille discret (fantome)
+        if (hasSmooth) {
+            ctx.beginPath();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = colors.dot;
+            ctx.lineWidth = 1.2;
+            for (let i = 0; i < N; i++) {
+                const x = r.plotX + (i / (N - 1)) * r.plotW;
+                const y = r.plotY + r.plotH - (rawCoeffs[i] / maxC) * r.plotH;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // Courbe effective (lissee ou brute)
+        ctx.beginPath();
+        ctx.strokeStyle = colors.line;
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < N; i++) {
+            const x = r.plotX + (i / (N - 1)) * r.plotW;
+            const y = r.plotY + r.plotH - (displayCoeffs[i] / maxC) * r.plotH;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Points discrets sur la courbe brute (pour le drag)
+        for (let i = 0; i < N; i++) {
+            const x = r.plotX + (i / (N - 1)) * r.plotW;
+            const y = r.plotY + r.plotH - (rawCoeffs[i] / maxC) * r.plotH;
+            const isHourMark = (i % 4 === 0);
+            const radius = isHourMark ? 3 : 1.5;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = isHourMark ? colors.line : colors.dot;
+            ctx.fill();
+        }
+
+        // Valeurs toutes les 3h (sur la courbe effective)
+        ctx.font = '9px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#2c3e50';
+        for (let h = 0; h < 24; h += 3) {
+            const i = h * 4;
+            const x = r.plotX + (i / (N - 1)) * r.plotW;
+            const y = r.plotY + r.plotH - (displayCoeffs[i] / maxC) * r.plotH;
+            ctx.fillText(displayCoeffs[i].toFixed(2), x, y - 10);
+        }
+
+        // Axes labels
+        ctx.save();
+        ctx.font = '12px -apple-system, sans-serif';
+        ctx.fillStyle = '#7f8c8d';
+        ctx.textAlign = 'center';
+        ctx.fillText('Heure de la journee', r.plotX + r.plotW / 2, r.H - 5);
+        ctx.translate(14, r.plotY + r.plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('Coefficient', 0, 0);
+        ctx.restore();
+
+        // Bordure axes
+        ctx.strokeStyle = '#bdc3c7';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(r.plotX, r.plotY);
+        ctx.lineTo(r.plotX, r.plotY + r.plotH);
+        ctx.lineTo(r.plotX + r.plotW, r.plotY + r.plotH);
+        ctx.stroke();
+    }
+
+    function switchDayTab(dayType, btn) {
+        currentDayTab = dayType;
+        document.querySelectorAll('#day-tabs .tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        drawEditorChart();
+    }
+
+    function onSameAllChange() {
+        const checked = document.getElementById('same-all-days').checked;
+        const tabs = document.getElementById('day-tabs');
+        if (checked) {
+            tabs.style.opacity = '0.4';
+            tabs.style.pointerEvents = 'none';
+            const src = currentCustomProfile[currentDayTab];
+            ['weekday', 'saturday', 'sunday'].forEach(dt => {
+                currentCustomProfile[dt] = [...src];
+            });
+            drawProfileChart();
+        } else {
+            tabs.style.opacity = '1';
+            tabs.style.pointerEvents = 'auto';
+        }
+    }
+
+    function copyFromProfile() {
+        const srcId = document.getElementById('copy-from-select').value;
+        const src = PROFILES[srcId];
+        // Convertir les 24 valeurs source en 96 pas quart-horaires
+        currentCustomProfile.weekday = interpolateToQuarterHour(src.weekday);
+        currentCustomProfile.saturday = interpolateToQuarterHour(src.saturday);
+        currentCustomProfile.sunday = interpolateToQuarterHour(src.sunday);
+        drawEditorChart();
+        drawProfileChart();
+    }
+
+    // --- Generation ---
+    function generate() {
+        const values = getMonthlyValues();
+        if (!values) {
+            alert('Veuillez remplir toutes les consommations mensuelles avec des valeurs positives.');
+            return;
+        }
+
+        const profile = getActiveProfile();
+        generatedData = generateLoadProfile(values, profile);
+
+        // Statistiques
+        displayStats(generatedData, values);
+
+        // Afficher resultats
+        document.getElementById('results-section').classList.add('visible');
+
+        // Dessiner apercu
+        drawPreviewChart();
+
+        // Scroll vers les resultats
+        document.getElementById('results-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function displayStats(data, monthlyValues) {
+        let max = -Infinity, min = Infinity, sum = 0;
+        let maxIdx = 0, minIdx = 0;
+        for (let i = 0; i < data.length; i++) {
+            const v = data[i];
+            sum += v;
+            if (v > max) { max = v; maxIdx = i; }
+            if (v < min) { min = v; minIdx = i; }
+        }
+        const mean = sum / data.length;
+        const totalEnergy = sum * 0.25 / 1000;
+        const loadFactor = max > 0 ? mean / max : 0;
+        const inputTotal = monthlyValues.reduce((a, b) => a + b, 0);
+
+        function idxToTimestamp(idx) {
+            const dayOfYear = Math.floor(idx / 96);
+            const q = idx % 96;
+            const hh = Math.floor(q / 4);
+            const mm = (q % 4) * 15;
+            let d = dayOfYear, m = 0;
+            for (let i = 0; i < 12; i++) {
+                if (d < DAYS_PER_MONTH[i]) { m = i; break; }
+                d -= DAYS_PER_MONTH[i];
+            }
+            return `${d + 1}/${m + 1} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        }
+
+        const grid = document.getElementById('stats-grid');
+        grid.innerHTML = `
+            <div class="stat-card">
+                <div class="stat-label">Puissance max</div>
+                <div class="stat-value">${max.toFixed(1)}</div>
+                <div class="stat-unit">W</div>
+                <div class="stat-detail">${idxToTimestamp(maxIdx)}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Puissance min</div>
+                <div class="stat-value">${min.toFixed(1)}</div>
+                <div class="stat-unit">W</div>
+                <div class="stat-detail">${idxToTimestamp(minIdx)}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Puissance moy.</div>
+                <div class="stat-value">${mean.toFixed(1)}</div>
+                <div class="stat-unit">W</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Energie totale</div>
+                <div class="stat-value">${totalEnergy.toFixed(0)}</div>
+                <div class="stat-unit">kWh</div>
+                <div class="stat-detail">${Math.abs(totalEnergy - inputTotal) < 1 ? 'Coherent' : 'Ecart: ' + (totalEnergy - inputTotal).toFixed(1) + ' kWh'}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Facteur de charge</div>
+                <div class="stat-value">${(loadFactor * 100).toFixed(1)}</div>
+                <div class="stat-unit">%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Lignes CSV</div>
+                <div class="stat-value">35 040</div>
+                <div class="stat-unit">pas</div>
+                <div class="stat-detail">365j x 96 pas/j</div>
+            </div>
+        `;
+    }
+
+    /* ========================================
+       INITIALISATION
+       ======================================== */
+    buildMonthGrid();
+    drawProfileChart();
+    initEditorCanvas();
+    </script>
+</body>
+</html>
