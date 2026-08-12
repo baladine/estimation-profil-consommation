@@ -1,0 +1,12 @@
+{
+  "name": "estimation-profil-consommation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Estimateur de profil de consommation PVsyst",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}

@@ -434,6 +434,153 @@
         }
 
         /* ========================================
+           IMPORT DE MESURES
+           ======================================== */
+        .dropzone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #fafbfc;
+        }
+
+        .dropzone:hover, .dropzone.dragover {
+            border-color: var(--primary-light);
+            background: #f0f7fc;
+        }
+
+        .dropzone .dz-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 0.2rem;
+        }
+
+        .dropzone .dz-sub {
+            font-size: 0.78rem;
+            color: var(--text-light);
+        }
+
+        .import-options {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            font-size: 0.85rem;
+            margin-bottom: 0.9rem;
+            color: var(--text-light);
+        }
+
+        .import-options input[type="number"] {
+            width: 70px;
+            padding: 0.3rem 0.4rem;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 0.85rem;
+            text-align: right;
+            outline: none;
+        }
+
+        #import-days-wrap {
+            overflow-x: auto;
+        }
+
+        .import-table {
+            width: 100%;
+            min-width: 620px;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            margin-top: 1rem;
+        }
+
+        .import-table th {
+            text-align: left;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-light);
+            padding: 0.4rem 0.5rem;
+            border-bottom: 1.5px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .import-table td {
+            padding: 0.45rem 0.5rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        .import-table tr.low-coverage td {
+            color: var(--text-light);
+            background: #fdf6ec;
+        }
+
+        .import-table select {
+            padding: 0.3rem 0.4rem;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 0.82rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .import-table .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .import-status {
+            font-size: 0.82rem;
+            margin-top: 0.75rem;
+            padding: 0.6rem 0.8rem;
+            border-radius: var(--radius);
+            background: #f8f9fa;
+            border-left: 3px solid var(--primary-light);
+        }
+
+        .import-status.warn {
+            background: #fdf6ec;
+            border-left-color: var(--accent);
+        }
+
+        .import-status.error {
+            background: #fdedec;
+            border-left-color: var(--error);
+        }
+
+        .import-summary {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 0.75rem;
+        }
+
+        .import-chip {
+            font-size: 0.78rem;
+            padding: 0.3rem 0.7rem;
+            border-radius: 20px;
+            background: #f8f9fa;
+            border: 1px solid var(--border);
+            color: var(--text-light);
+        }
+
+        .import-chip.filled {
+            background: #eaf4ec;
+            border-color: var(--success);
+            color: #1e7e46;
+            font-weight: 500;
+        }
+
+        .import-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        /* ========================================
            RESULTATS
            ======================================== */
         #results-section {
@@ -554,6 +701,7 @@
         <!-- SECTION 1 : SAISIE MENSUELLE -->
         <div class="card">
             <h2>1. Consommations mensuelles</h2>
+
             <div class="month-grid" id="month-grid">
                 <!-- Genere par JS -->
             </div>
@@ -591,6 +739,61 @@
                 <span><span class="legend-dot" style="background:#f39c12"></span> Samedi</span>
                 <span><span class="legend-dot" style="background:#27ae60"></span> Dimanche</span>
             </div>
+        </div>
+
+        <!-- SECTION 2ter : IMPORT DE MESURES REELLES -->
+        <div class="card" id="import-card">
+            <h2>Importer des mesures reelles</h2>
+            <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:1rem">
+                Chargez un ou plusieurs releves (Generac PWR, compteur, datalogger...). Chaque journee detectee
+                peut etre affectee au profil Semaine (Lun-Ven), Samedi ou Dimanche. Les consommations mensuelles
+                ci-dessus restent la base de l'estimation annuelle.
+            </p>
+
+            <div class="import-options">
+                <label>
+                    Decalage horaire des donnees :
+                    <input type="number" id="import-tz" value="-10" step="1" min="-12" max="14"
+                           onchange="onImportOptionChange()"> h
+                </label>
+                <span style="font-size:0.78rem">(applique uniquement aux horodatages UTC &mdash; Tahiti = -10)</span>
+                <label class="toggle-switch" style="margin-left:auto">
+                    <input type="checkbox" id="import-smooth" checked onchange="onImportOptionChange()">
+                    <span class="toggle-track"></span>
+                    Lisser les mesures
+                </label>
+            </div>
+
+            <div class="dropzone" id="import-dropzone" onclick="document.getElementById('import-file').click()">
+                <div class="dz-title">Deposer un fichier CSV ici, ou cliquer pour parcourir</div>
+                <div class="dz-sub">Formats acceptes : CSV / TXT &mdash; separateur , ; ou tabulation &mdash; plusieurs fichiers possibles</div>
+                <input type="file" id="import-file" accept=".csv,.txt,text/csv" multiple style="display:none">
+            </div>
+
+            <div id="import-status"></div>
+
+            <div id="import-days-wrap" style="display:none">
+                <table class="import-table" id="import-days-table">
+                    <thead>
+                        <tr>
+                            <th>Journee</th>
+                            <th>Source</th>
+                            <th class="num">Couverture</th>
+                            <th class="num">Energie</th>
+                            <th class="num">P. moy.</th>
+                            <th class="num">P. max</th>
+                            <th>Affecter a</th>
+                        </tr>
+                    </thead>
+                    <tbody id="import-days-body"></tbody>
+                </table>
+                <div class="import-actions">
+                    <button class="btn btn-primary" onclick="applyImport()">Appliquer au profil</button>
+                    <button class="btn btn-outline" onclick="clearImport()">Vider la liste</button>
+                </div>
+            </div>
+
+            <div class="import-summary" id="import-summary"></div>
         </div>
 
         <!-- SECTION 2bis : EDITEUR PERSONNALISE -->
@@ -1175,6 +1378,21 @@
         return PROFILES[sel];
     }
 
+    function ensureCustomProfile() {
+        if (!currentCustomProfile) {
+            // Stocker en 96 pas quart-horaires pour un dessin plus fin
+            currentCustomProfile = {
+                name: 'Personnalise',
+                desc: 'Profil personnalise - dessinez votre courbe',
+                _isQuarterly: true,
+                weekday: interpolateToQuarterHour(PROFILES.constant.weekday),
+                saturday: interpolateToQuarterHour(PROFILES.constant.saturday),
+                sunday: interpolateToQuarterHour(PROFILES.constant.sunday)
+            };
+        }
+        return currentCustomProfile;
+    }
+
     function onProfileChange() {
         hideResults();
         const sel = document.getElementById('profile-select').value;
@@ -1182,17 +1400,8 @@
 
         if (sel === 'custom') {
             editor.classList.add('visible');
-            if (!currentCustomProfile) {
-                // Stocker en 96 pas quart-horaires pour un dessin plus fin
-                currentCustomProfile = {
-                    name: 'Personnalise',
-                    desc: 'Profil personnalise - dessinez votre courbe',
-                    _isQuarterly: true,
-                    weekday: interpolateToQuarterHour(PROFILES.constant.weekday),
-                    saturday: interpolateToQuarterHour(PROFILES.constant.saturday),
-                    sunday: interpolateToQuarterHour(PROFILES.constant.sunday)
-                };
-            }
+            ensureCustomProfile();
+            document.getElementById('profile-desc').textContent = currentCustomProfile.desc;
             drawEditorChart();
         } else {
             editor.classList.remove('visible');
@@ -1212,8 +1421,21 @@
     let editorLastIdx = -1;
     let smoothingEnabled = false;
     const EDITOR_NUM_POINTS = 96;
-    const EDITOR_MAX_COEFF = 2.0;
+    const EDITOR_MIN_MAX_COEFF = 2.0;
     const EDITOR_PAD = { top: 25, right: 25, bottom: 40, left: 55 };
+
+    // Echelle verticale de l'editeur : au moins 2.0, etendue si un profil importe depasse
+    function getEditorMaxCoeff() {
+        let peak = 0;
+        if (currentCustomProfile) {
+            for (const dt of ['weekday', 'saturday', 'sunday']) {
+                const arr = currentCustomProfile[dt];
+                if (!arr) continue;
+                for (const v of arr) if (v > peak) peak = v;
+            }
+        }
+        return Math.max(EDITOR_MIN_MAX_COEFF, Math.ceil(peak * 2) / 2);
+    }
 
     // Lissage gaussien cyclique (le profil boucle de 23h45 a 0h00)
     function smoothCoeffs(raw, radius) {
@@ -1279,10 +1501,11 @@
         const my = (e.clientY - rect.top) * scaleY;
         const r = getEditorPlotRect();
         const idx = Math.round(((mx - r.plotX) / r.plotW) * (EDITOR_NUM_POINTS - 1));
-        const coeff = ((r.plotY + r.plotH - my) / r.plotH) * EDITOR_MAX_COEFF;
+        const maxCoeff = getEditorMaxCoeff();
+        const coeff = ((r.plotY + r.plotH - my) / r.plotH) * maxCoeff;
         return {
             idx: Math.max(0, Math.min(EDITOR_NUM_POINTS - 1, idx)),
-            coeff: Math.max(0, Math.min(EDITOR_MAX_COEFF, Math.round(coeff * 100) / 100))
+            coeff: Math.max(0, Math.min(maxCoeff, Math.round(coeff * 100) / 100))
         };
     }
 
@@ -1302,7 +1525,7 @@
         for (let i = minI; i <= maxI; i++) {
             const t = (maxI === minI) ? 0 : (i - i1) / (i2 - i1);
             const c = c1 + t * (c2 - c1);
-            applyCoeffAtIdx(i, Math.max(0, Math.min(EDITOR_MAX_COEFF, Math.round(c * 100) / 100)));
+            applyCoeffAtIdx(i, Math.max(0, Math.min(getEditorMaxCoeff(), Math.round(c * 100) / 100)));
         }
     }
 
@@ -1381,7 +1604,7 @@
         ctx.scale(dpr, dpr);
 
         const r = getEditorPlotRect();
-        const maxC = EDITOR_MAX_COEFF;
+        const maxC = getEditorMaxCoeff();
         ctx.clearRect(0, 0, r.W, r.H);
 
         // Fond zone de dessin
@@ -1637,11 +1860,559 @@
     }
 
     /* ========================================
+       SECTION 8 : IMPORT DE MESURES REELLES
+       ======================================== */
+    const DAY_FULL = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+    const TARGET_LABELS = { weekday: 'Semaine (Lun-Ven)', saturday: 'Samedi', sunday: 'Dimanche' };
+    const MS_DAY = 86400000;
+    const MS_QUARTER = 900000;
+
+    // Journees en attente d'affectation (cumulees sur plusieurs fichiers)
+    let importDays = [];
+    // Fichiers lus, conserves pour recalcul si le decalage horaire change
+    let parsedFiles = [];
+    // Series appliquees, en puissance absolue (W) sur 96 pas : { weekday, saturday, sunday }
+    let importedSeries = { weekday: null, saturday: null, sunday: null };
+
+    // --- Lecture bas niveau ---
+
+    function normHeader(s) {
+        return String(s).replace(/^\uFEFF/, '').trim().toLowerCase()
+            .replace(/^"|"$/g, '')
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function detectSeparator(line) {
+        const candidates = [';', ',', '\t', '|'];
+        let best = ',', bestCount = 0;
+        for (const c of candidates) {
+            const n = line.split(c).length - 1;
+            if (n > bestCount) { bestCount = n; best = c; }
+        }
+        return best;
+    }
+
+    function splitLine(line, sep) {
+        return line.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+    }
+
+    function parseNumberCell(raw) {
+        if (raw === undefined || raw === null) return NaN;
+        let s = String(raw).trim().replace(/^"|"$/g, '').replace(/\s| /g, '');
+        if (s === '') return NaN;
+        // Decimale francaise : 1 234,56 ou 1234,56
+        if (s.indexOf(',') !== -1 && s.indexOf('.') === -1) s = s.replace(',', '.');
+        else if (s.indexOf(',') !== -1 && s.indexOf('.') !== -1) s = s.replace(/,/g, '');
+        const v = parseFloat(s);
+        return isNaN(v) ? NaN : v;
+    }
+
+    // Retourne { ms, utc } ou null. utc=false => horodatage deja en heure locale du site.
+    function parseTimeCell(raw) {
+        const s = String(raw).trim().replace(/^"|"$/g, '');
+        if (s === '') return null;
+
+        // Epoch (secondes ou millisecondes)
+        if (/^\d{9,14}$/.test(s)) {
+            const n = Number(s);
+            return { ms: s.length >= 12 ? n : n * 1000, utc: true };
+        }
+
+        // ISO 8601 : 2026-08-04T10:00:00.000Z / 2026-08-04 10:00
+        let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
+        if (m) {
+            const base = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+            const tz = m[7];
+            if (!tz) return { ms: base, utc: false };
+            if (tz.toUpperCase() === 'Z') return { ms: base, utc: true };
+            const sign = tz[0] === '-' ? -1 : 1;
+            const digits = tz.slice(1).replace(':', '');
+            const offMin = sign * (parseInt(digits.slice(0, 2), 10) * 60 + parseInt(digits.slice(2, 4) || '0', 10));
+            return { ms: base - offMin * 60000, utc: true };
+        }
+
+        // Formats FR / US : 04/08/2026 10:00 - 04.08.2026 10:00:00
+        m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+        if (m) {
+            let y = +m[3];
+            if (y < 100) y += y < 70 ? 2000 : 1900;
+            return { ms: Date.UTC(y, +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)), utc: false };
+        }
+
+        return null;
+    }
+
+    function isTimeOnlyCell(raw) {
+        return /^\d{1,2}:\d{2}(:\d{2})?$/.test(String(raw).trim().replace(/^"|"$/g, ''));
+    }
+
+    // --- Identification des colonnes ---
+
+    function classifyColumns(headers, sampleRow) {
+        const time = [], value = [];
+        headers.forEach((h, i) => {
+            const cell = sampleRow[i];
+            const isTime = /date|time|horodat|heure|instant|timestamp/.test(h);
+            const parsable = parseTimeCell(cell) !== null;
+            if ((isTime && (parsable || isTimeOnlyCell(cell))) || (parsable && !/^\d+$/.test(h))) {
+                time.push({ idx: i, header: h, timeOnly: isTimeOnlyCell(cell), hasClock: parsable && /[T ]\d{1,2}:\d{2}|^\d{9,14}$/.test(String(cell)) });
+            }
+            if (!isNaN(parseNumberCell(cell))) {
+                const isCumul = /cumul|total|index|compteur/.test(h);
+                const isEnergy = /kwh|wh|_ws|\bws\b|energ/.test(h);
+                const isPower = /power|puissance|load|charge|conso|demand|\bkw\b|\bw\b|\bp\b/.test(h);
+                let score = 0;
+                if (isPower && !isEnergy) score = 100;
+                else if (isEnergy && !isCumul) score = 60;
+                else if (isCumul) score = 30;
+                if (/consumption|conso|load|charge/.test(h)) score += 15;
+                if (/production|pv|solar|solaire|grid|reseau|battery|batterie|soc|voltage|tension|temp/.test(h)) score -= 60;
+                if (score > 0) value.push({ idx: i, header: h, isCumul, isEnergy, score });
+            }
+        });
+        value.sort((a, b) => b.score - a.score);
+        return { time, value };
+    }
+
+    function unitFactorToW(header) {
+        if (/\bmw\b|_mw|\(mw\)/.test(header)) return 1e6;
+        if (/\bkw\b|_kw|\(kw\)/.test(header) && !/kwh/.test(header)) return 1000;
+        return 1;
+    }
+
+    function unitFactorToWh(header) {
+        if (/kwh/.test(header)) return 1000;
+        if (/_ws\b|\bws\b/.test(header)) return 1 / 3600;
+        if (/mwh/.test(header)) return 1e6;
+        return 1; // Wh
+    }
+
+    // --- Parsing d'un fichier complet -> points { ms, utc, w } ---
+
+    function parseMeasurementCSV(text, fileName) {
+        const rawLines = text.split(/\r\n|\n|\r/).filter(l => l.trim() !== '');
+        if (rawLines.length < 2) throw new Error('Fichier vide ou illisible.');
+
+        const sep = detectSeparator(rawLines[0]);
+        let headers = splitLine(rawLines[0], sep).map(normHeader);
+        let dataStart = 1;
+
+        // Pas d'en-tete ? (premiere ligne deja parsable comme donnee)
+        const firstCells = splitLine(rawLines[0], sep);
+        if (parseTimeCell(firstCells[0]) !== null && !isNaN(parseNumberCell(firstCells[1]))) {
+            headers = firstCells.map((_, i) => 'col' + i);
+            dataStart = 0;
+        }
+
+        const rows = [];
+        for (let i = dataStart; i < rawLines.length; i++) {
+            const cells = splitLine(rawLines[i], sep);
+            if (cells.length >= 2) rows.push(cells);
+        }
+        if (!rows.length) throw new Error('Aucune ligne de donnees exploitable.');
+
+        const cols = classifyColumns(headers, rows[0]);
+        if (!cols.time.length) throw new Error('Aucune colonne de date/heure reconnue.');
+
+        // Colonne temps : privilegier celle qui porte l'heure
+        const timeCol = cols.time.find(c => c.hasClock && !c.timeOnly) || cols.time.find(c => !c.timeOnly) || cols.time[0];
+        const clockCol = timeCol.hasClock ? null : cols.time.find(c => c.timeOnly);
+
+        // Repli : en-tetes absents ou non reconnus -> premiere colonne numerique non temporelle
+        if (!cols.value.length) {
+            const timeIdx = new Set(cols.time.map(c => c.idx));
+            for (let i = 0; i < rows[0].length; i++) {
+                if (timeIdx.has(i)) continue;
+                if (isNaN(parseNumberCell(rows[0][i]))) continue;
+                cols.value.push({ idx: i, header: headers[i], isCumul: false, isEnergy: false, score: 1 });
+                break;
+            }
+        }
+        if (!cols.value.length) throw new Error('Aucune colonne de puissance ou d\'energie reconnue.');
+
+        const valCol = cols.value[0];
+
+        const points = [];
+        for (const cells of rows) {
+            let t = parseTimeCell(cells[timeCol.idx]);
+            if (!t) continue;
+            if (clockCol) {
+                const hm = String(cells[clockCol.idx]).trim().split(':');
+                t = { ms: t.ms + (+hm[0]) * 3600000 + (+hm[1]) * 60000, utc: t.utc };
+            }
+            const v = parseNumberCell(cells[valCol.idx]);
+            if (isNaN(v)) continue;
+            points.push({ ms: t.ms, utc: t.utc, v: v });
+        }
+        if (points.length < 4) throw new Error('Moins de 4 mesures horodatees exploitables.');
+
+        points.sort((a, b) => a.ms - b.ms);
+
+        // Conversion en puissance (W)
+        let mode;
+        if (valCol.isCumul) {
+            mode = 'cumul';
+            const toWh = unitFactorToWh(valCol.header);
+            for (let i = points.length - 1; i > 0; i--) {
+                const dtH = (points[i].ms - points[i - 1].ms) / 3600000;
+                points[i].w = dtH > 0 ? Math.max(0, (points[i].v - points[i - 1].v) * toWh / dtH) : 0;
+            }
+            points[0].w = points.length > 1 ? points[1].w : 0;
+        } else if (valCol.isEnergy) {
+            mode = 'energie';
+            const toWh = unitFactorToWh(valCol.header);
+            const steps = [];
+            for (let i = 1; i < points.length; i++) steps.push(points[i].ms - points[i - 1].ms);
+            steps.sort((a, b) => a - b);
+            const stepH = (steps[Math.floor(steps.length / 2)] || 900000) / 3600000;
+            for (const p of points) p.w = Math.max(0, p.v * toWh / stepH);
+        } else {
+            mode = 'puissance';
+            const f = unitFactorToW(valCol.header);
+            for (const p of points) p.w = Math.max(0, p.v * f);
+        }
+
+        // Pas de temps median (pour info)
+        const gaps = [];
+        for (let i = 1; i < points.length; i++) gaps.push(points[i].ms - points[i - 1].ms);
+        gaps.sort((a, b) => a - b);
+        const stepMin = Math.round((gaps[Math.floor(gaps.length / 2)] || 900000) / 60000);
+
+        return {
+            fileName: fileName,
+            points: points,
+            meta: {
+                column: valCol.header,
+                mode: mode,
+                stepMin: stepMin,
+                isUTC: points[0].utc,
+                timeColumn: timeCol.header
+            }
+        };
+    }
+
+    // --- Decoupage en journees locales de 96 pas ---
+
+    function fillGapsCyclic(bins) {
+        const known = [];
+        for (let i = 0; i < 96; i++) if (bins[i] !== null) known.push(i);
+        if (!known.length) return null;
+        if (known.length === 96) return bins.slice();
+        const out = new Array(96);
+        for (let i = 0; i < 96; i++) {
+            if (bins[i] !== null) { out[i] = bins[i]; continue; }
+            // Voisins connus les plus proches (cycliques)
+            let before = null, after = null, dB = 0, dA = 0;
+            for (let d = 1; d <= 96; d++) {
+                if (before === null) {
+                    const j = (i - d + 96) % 96;
+                    if (bins[j] !== null) { before = bins[j]; dB = d; }
+                }
+                if (after === null) {
+                    const j = (i + d) % 96;
+                    if (bins[j] !== null) { after = bins[j]; dA = d; }
+                }
+                if (before !== null && after !== null) break;
+            }
+            out[i] = (before * dA + after * dB) / (dA + dB);
+        }
+        return out;
+    }
+
+    function splitPointsIntoDays(parsed, offsetHours) {
+        const buckets = new Map();
+        for (const p of parsed.points) {
+            const tLocal = p.ms + (p.utc ? offsetHours * 3600000 : 0);
+            const dayKey = Math.floor(tLocal / MS_DAY);
+            const bin = Math.floor((tLocal - dayKey * MS_DAY) / MS_QUARTER);
+            if (!buckets.has(dayKey)) buckets.set(dayKey, Array.from({ length: 96 }, () => []));
+            buckets.get(dayKey)[bin].push(p.w);
+        }
+
+        const days = [];
+        for (const [dayKey, slots] of buckets) {
+            const bins = slots.map(arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
+            const filled = bins.filter(v => v !== null).length;
+            const w = fillGapsCyclic(bins);
+            if (!w) continue;
+            const dateMs = dayKey * MS_DAY;
+            const date = new Date(dateMs);
+            const jsDow = date.getUTCDay(); // 0 = dimanche
+            const dow = (jsDow + 6) % 7;    // 0 = lundi (convention de l'app)
+            const mean = w.reduce((a, b) => a + b, 0) / 96;
+            days.push({
+                id: parsed.fileName + '#' + dayKey,
+                dayKey: dayKey,
+                dateMs: dateMs,
+                dow: dow,
+                dateLabel: String(date.getUTCDate()).padStart(2, '0') + '/' +
+                           String(date.getUTCMonth() + 1).padStart(2, '0') + '/' + date.getUTCFullYear(),
+                source: parsed.fileName,
+                coverage: filled / 96,
+                w: w,
+                mean: mean,
+                max: Math.max.apply(null, w),
+                kwh: mean * 24 / 1000,
+                target: 'none'
+            });
+        }
+        days.sort((a, b) => a.dayKey - b.dayKey);
+        return days;
+    }
+
+    function defaultTargetFor(day) {
+        if (day.coverage < 0.5) return 'none';
+        if (day.dow === 5) return 'saturday';
+        if (day.dow === 6) return 'sunday';
+        return 'weekday';
+    }
+
+    // --- Interface d'import ---
+
+    function getImportOffset() {
+        const v = parseFloat(document.getElementById('import-tz').value);
+        return isNaN(v) ? 0 : v;
+    }
+
+    function setImportStatus(html, kind) {
+        const el = document.getElementById('import-status');
+        el.className = 'import-status' + (kind ? ' ' + kind : '');
+        el.innerHTML = html;
+        el.style.display = html ? 'block' : 'none';
+    }
+
+    function handleImportFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        let pending = files.length;
+        const messages = [];
+        const errors = [];
+
+        files.forEach(file => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = parseMeasurementCSV(String(reader.result), file.name);
+                    parsedFiles.push(parsed);
+                    messages.push(`<strong>${file.name}</strong> : colonne « ${parsed.meta.column} » (${parsed.meta.mode}), ` +
+                                  `pas de ${parsed.meta.stepMin} min, horodatage ${parsed.meta.isUTC ? 'UTC' : 'local'}, ` +
+                                  `${parsed.points.length} mesures.`);
+                } catch (err) {
+                    errors.push(`<strong>${file.name}</strong> : ${err.message}`);
+                }
+                if (--pending === 0) finishImportRead(messages, errors);
+            };
+            reader.onerror = () => {
+                errors.push(`<strong>${file.name}</strong> : lecture impossible.`);
+                if (--pending === 0) finishImportRead(messages, errors);
+            };
+            reader.readAsText(file, 'utf-8');
+        });
+    }
+
+    function finishImportRead(messages, errors) {
+        rebuildImportDays();
+        const parts = [];
+        if (messages.length) parts.push(messages.join('<br>'));
+        if (errors.length) parts.push('<span style="color:var(--error)">' + errors.join('<br>') + '</span>');
+        const offset = getImportOffset();
+        if (messages.length && parsedFiles.some(p => p.meta.isUTC)) {
+            parts.push(`<em>Decalage de ${offset >= 0 ? '+' : ''}${offset} h applique aux horodatages UTC.</em>`);
+        }
+        setImportStatus(parts.join('<br>'), errors.length ? (messages.length ? 'warn' : 'error') : null);
+    }
+
+    function rebuildImportDays() {
+        const offset = getImportOffset();
+        // Conserver les affectations deja choisies par l'utilisateur
+        const previous = new Map(importDays.map(d => [d.id, d.target]));
+        importDays = [];
+        for (const parsed of parsedFiles) {
+            for (const day of splitPointsIntoDays(parsed, offset)) {
+                day.target = previous.has(day.id) ? previous.get(day.id) : defaultTargetFor(day);
+                importDays.push(day);
+            }
+        }
+        importDays.sort((a, b) => a.dayKey - b.dayKey);
+        renderImportDays();
+    }
+
+    function renderImportDays() {
+        const wrap = document.getElementById('import-days-wrap');
+        const body = document.getElementById('import-days-body');
+        if (!importDays.length) {
+            wrap.style.display = 'none';
+            body.innerHTML = '';
+            renderImportSummary();
+            return;
+        }
+        wrap.style.display = 'block';
+        body.innerHTML = importDays.map((d, i) => {
+            const low = d.coverage < 0.5;
+            const opts = [
+                ['none', 'Ne pas utiliser'],
+                ['weekday', 'Semaine (Lun-Ven)'],
+                ['saturday', 'Samedi'],
+                ['sunday', 'Dimanche'],
+                ['all', 'Tous les jours']
+            ].map(([v, l]) => `<option value="${v}"${d.target === v ? ' selected' : ''}>${l}</option>`).join('');
+            return `<tr class="${low ? 'low-coverage' : ''}">
+                <td><strong>${DAY_FULL[d.dow]}</strong> ${d.dateLabel}</td>
+                <td style="font-size:0.75rem;color:var(--text-light)">${d.source}</td>
+                <td class="num">${Math.round(d.coverage * 100)} %${low ? ' &#9888;' : ''}</td>
+                <td class="num">${d.kwh.toFixed(1)} kWh</td>
+                <td class="num">${Math.round(d.mean)} W</td>
+                <td class="num">${Math.round(d.max)} W</td>
+                <td><select onchange="onImportTargetChange(${i}, this.value)">${opts}</select></td>
+            </tr>`;
+        }).join('');
+        renderImportSummary();
+    }
+
+    function onImportTargetChange(index, value) {
+        importDays[index].target = value;
+    }
+
+    function onImportOptionChange() {
+        if (parsedFiles.length) rebuildImportDays();
+        if (Object.values(importedSeries).some(Boolean)) {
+            rebuildProfileFromImports();
+            hideResults();
+            drawProfileChart();
+            drawEditorChart();
+        }
+    }
+
+    function renderImportSummary() {
+        const el = document.getElementById('import-summary');
+        el.innerHTML = ['weekday', 'saturday', 'sunday'].map(t => {
+            const s = importedSeries[t];
+            const cls = s ? 'import-chip filled' : 'import-chip';
+            const txt = s ? `${TARGET_LABELS[t]} : ${s.label}` : `${TARGET_LABELS[t]} : profil type`;
+            return `<span class="${cls}">${txt}</span>`;
+        }).join('');
+    }
+
+    function applyImport() {
+        const groups = { weekday: [], saturday: [], sunday: [] };
+        for (const d of importDays) {
+            if (d.target === 'none') continue;
+            if (d.target === 'all') { groups.weekday.push(d); groups.saturday.push(d); groups.sunday.push(d); }
+            else groups[d.target].push(d);
+        }
+
+        const assigned = Object.keys(groups).filter(t => groups[t].length);
+        if (!assigned.length) {
+            setImportStatus('Aucune journee affectee : choisissez au moins une cible dans la colonne « Affecter a ».', 'warn');
+            return;
+        }
+
+        // Moyenne des journees affectees a une meme cible (en W absolus)
+        for (const t of assigned) {
+            const list = groups[t];
+            const w = new Array(96).fill(0);
+            for (const d of list) for (let i = 0; i < 96; i++) w[i] += d.w[i] / list.length;
+            importedSeries[t] = {
+                w: w,
+                label: list.length === 1
+                    ? `${DAY_FULL[list[0].dow]} ${list[0].dateLabel}`
+                    : `moyenne de ${list.length} journees`,
+                days: list.map(d => d.dateLabel)
+            };
+        }
+
+        rebuildProfileFromImports();
+
+        // Basculer sur le profil personnalise
+        document.getElementById('profile-select').value = 'custom';
+        onProfileChange();
+
+        const missing = ['weekday', 'saturday', 'sunday'].filter(t => !importedSeries[t]);
+        let msg = `Profil mis a jour depuis les mesures : ${assigned.map(t => TARGET_LABELS[t]).join(', ')}.`;
+        if (missing.length) {
+            msg += `<br><strong>${missing.map(t => TARGET_LABELS[t]).join(' et ')}</strong> ` +
+                   `${missing.length > 1 ? 'conservent' : 'conserve'} le profil precedent : ` +
+                   `verifiez le niveau relatif dans l'editeur ci-dessous, ou importez aussi ces journees.`;
+        }
+        setImportStatus(msg, missing.length ? 'warn' : null);
+        renderImportSummary();
+        document.getElementById('custom-editor').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Convertit les series importees (W) en coefficients, avec une reference commune
+    // pour preserver les ecarts de niveau entre semaine, samedi et dimanche.
+    function rebuildProfileFromImports() {
+        const profile = ensureCustomProfile();
+        const series = ['weekday', 'saturday', 'sunday'].filter(t => importedSeries[t]);
+        if (!series.length) return;
+
+        let ref;
+        if (importedSeries.weekday) {
+            ref = importedSeries.weekday.w.reduce((a, b) => a + b, 0) / 96;
+        } else {
+            let sum = 0;
+            for (const t of series) sum += importedSeries[t].w.reduce((a, b) => a + b, 0) / 96;
+            ref = sum / series.length;
+        }
+        if (!(ref > 0)) ref = 1;
+
+        const smooth = document.getElementById('import-smooth').checked;
+        for (const t of series) {
+            let coeffs = importedSeries[t].w.map(v => Math.round((v / ref) * 1000) / 1000);
+            if (smooth) coeffs = smoothCoeffs(coeffs, 3);
+            profile[t] = coeffs;
+        }
+        profile.desc = 'Profil issu de mesures reelles importees';
+        document.getElementById('profile-desc').textContent = profile.desc;
+
+        // L'import definit les trois jours independamment
+        const sameAll = document.getElementById('same-all-days');
+        if (sameAll.checked) { sameAll.checked = false; onSameAllChange(); }
+
+        hideResults();
+    }
+
+    function clearImport() {
+        parsedFiles = [];
+        importDays = [];
+        importedSeries = { weekday: null, saturday: null, sunday: null };
+        document.getElementById('import-file').value = '';
+        setImportStatus('', null);
+        renderImportDays();
+    }
+
+    function initImportUI() {
+        const dz = document.getElementById('import-dropzone');
+        const input = document.getElementById('import-file');
+
+        input.addEventListener('change', e => {
+            handleImportFiles(e.target.files);
+            input.value = '';
+        });
+
+        ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
+            e.preventDefault();
+            dz.classList.add('dragover');
+        }));
+        ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => {
+            e.preventDefault();
+            dz.classList.remove('dragover');
+        }));
+        dz.addEventListener('drop', e => {
+            if (e.dataTransfer && e.dataTransfer.files) handleImportFiles(e.dataTransfer.files);
+        });
+
+        setImportStatus('', null);
+        renderImportSummary();
+    }
+
+    /* ========================================
        INITIALISATION
        ======================================== */
     buildMonthGrid();
     drawProfileChart();
     initEditorCanvas();
+    initImportUI();
     </script>
 </body>
 </html>
